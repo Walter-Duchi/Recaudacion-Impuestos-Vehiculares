@@ -1,4 +1,4 @@
-using RecaudaciónImpuestosVehiculos.Controlador;
+﻿using RecaudaciónImpuestosVehiculos.Controlador;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -58,6 +58,61 @@ namespace RecaudaciónImpuestosVehiculos
             }
         }
 
+        private void ConfigurarEncabezados()
+        {
+            foreach (DataGridViewColumn columna in dgvDatosInforme.Columns)
+            {
+                switch (columna.Name)
+                {
+                    case "Pago_ID":
+                        columna.HeaderText = "N° Pago";
+                        break;
+                    case "Tipo_Pago":
+                        columna.HeaderText = "Forma de Pago";
+                        break;
+                    case "Fecha_Pago":
+                        columna.HeaderText = "Fecha Pago";
+                        break;
+                    case "Nombre_Persona":
+                        columna.HeaderText = "Nombre";
+                        break;
+                    case "Apellido_Persona":
+                        columna.HeaderText = "Apellidos";
+                        break;
+                    case "DNI_Persona":
+                        columna.HeaderText = "Cédula";
+                        break;
+                    case "Fecha_Convocatoria":
+                        columna.HeaderText = "Convocatoria";
+                        break;
+                    case "Fecha_Pago_Deuda":
+                        columna.HeaderText = "Fecha Límite";
+                        break;
+                    case "Impuesto_Deuda":
+                        columna.HeaderText = "Impuesto";
+                        break;
+                    case "Recargo_Deuda":
+                        columna.HeaderText = "Recargo";
+                        break;
+                    case "Total_Deuda":
+                        columna.HeaderText = "Total";
+                        break;
+                    case "Deuda_ID":
+                        columna.HeaderText = "N° Deuda";
+                        break;
+                    case "Impuesto":
+                        columna.HeaderText = "Impuesto";
+                        break;
+                    case "Recargo":
+                        columna.HeaderText = "Recargo";
+                        break;
+                    case "Total":
+                        columna.HeaderText = "Total";
+                        break;
+                }
+            }
+        }
+
         private void CargarTodosLosDatos()
         {
             try
@@ -65,7 +120,9 @@ namespace RecaudaciónImpuestosVehiculos
                 using (ConeccionSQL conexionSQL = new ConeccionSQL())
                 using (SqlConnection connection = conexionSQL.AbrirConexion())
                 using (SqlCommand command = new SqlCommand(
-                    "SELECT Pago.id AS Pago_ID, Pago.Tipo AS Tipo_Pago, Pago.Fecha_pago AS Fecha_Pago, " +
+                    "SELECT Pago.id AS Pago_ID, " +
+                    "CASE WHEN Pago.Tipo = 1 THEN 'Efectivo' WHEN Pago.Tipo = 2 THEN 'Transferencia' ELSE '-' END AS Tipo_Pago, " +
+                    "Pago.Fecha_pago AS Fecha_Pago, " +
                     "Persona.Nombres AS Nombre_Persona, Persona.Apellidos AS Apellido_Persona, Persona.DNI AS DNI_Persona, " +
                     "Deuda.Fecha_Convocatoria AS Fecha_Convocatoria, Deuda.Fecha_pago AS Fecha_Pago_Deuda, " +
                     "Deuda.Impuesto AS Impuesto_Deuda, Deuda.Recargo AS Recargo_Deuda, Deuda.Total AS Total_Deuda " +
@@ -76,6 +133,7 @@ namespace RecaudaciónImpuestosVehiculos
                     DataTable dt = new DataTable();
                     dataAdapter.Fill(dt);
                     dgvDatosInforme.DataSource = dt;
+                    ConfigurarEncabezados();
                 }
             }
             catch (Exception ex)
@@ -92,7 +150,9 @@ namespace RecaudaciónImpuestosVehiculos
                 using (ConeccionSQL conexionSQL = new ConeccionSQL())
                 using (SqlConnection connection = conexionSQL.AbrirConexion())
                 using (SqlCommand command = new SqlCommand(
-                    "SELECT Pago.id AS Pago_ID, Pago.Tipo AS Tipo_Pago, Pago.Fecha_pago AS Fecha_Pago, " +
+                    "SELECT Pago.id AS Pago_ID, " +
+                    "CASE WHEN Pago.Tipo = 1 THEN 'Efectivo' WHEN Pago.Tipo = 2 THEN 'Transferencia' ELSE '-' END AS Tipo_Pago, " +
+                    "Pago.Fecha_pago AS Fecha_Pago, " +
                     "Persona.Nombres AS Nombre_Persona, Persona.Apellidos AS Apellido_Persona, Persona.DNI AS DNI_Persona, " +
                     "Deuda.Fecha_Convocatoria AS Fecha_Convocatoria, Deuda.Fecha_pago AS Fecha_Pago_Deuda, " +
                     "Deuda.Impuesto AS Impuesto_Deuda, Deuda.Recargo AS Recargo_Deuda, Deuda.Total AS Total_Deuda " +
@@ -103,6 +163,7 @@ namespace RecaudaciónImpuestosVehiculos
                     DataTable dt = new DataTable();
                     dataAdapter.Fill(dt);
                     dgvDatosInforme.DataSource = dt;
+                    ConfigurarEncabezados();
                 }
             }
             catch (Exception ex)
@@ -129,6 +190,7 @@ namespace RecaudaciónImpuestosVehiculos
                     DataTable dt = new DataTable();
                     dataAdapter.Fill(dt);
                     dgvDatosInforme.DataSource = dt;
+                    ConfigurarEncabezados();
                 }
             }
             catch (Exception ex)

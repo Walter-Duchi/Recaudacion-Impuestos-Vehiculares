@@ -1,4 +1,4 @@
-using RecaudaciónImpuestosVehiculos.Controlador;
+﻿using RecaudaciónImpuestosVehiculos.Controlador;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -34,6 +34,40 @@ namespace RecaudaciónImpuestosVehiculos
             if (FormularioPrincipal != null)
             {
                 FormularioPrincipal.Show();
+            }
+        }
+
+        private void ConfigurarEncabezados()
+        {
+            foreach (DataGridViewColumn columna in DatosInforme.Columns)
+            {
+                switch (columna.Name)
+                {
+                    case "Fecha_Pago":
+                        columna.HeaderText = "Fecha";
+                        break;
+                    case "DNI":
+                        columna.HeaderText = "Cédula";
+                        break;
+                    case "Matricula":
+                        columna.HeaderText = "Placa";
+                        break;
+                    case "Nombre":
+                        columna.HeaderText = "Nombre";
+                        break;
+                    case "Apellidos":
+                        columna.HeaderText = "Apellidos";
+                        break;
+                    case "Impuesto":
+                        columna.HeaderText = "Impuesto";
+                        break;
+                    case "Recargo":
+                        columna.HeaderText = "Recargo";
+                        break;
+                    case "Total":
+                        columna.HeaderText = "Total";
+                        break;
+                }
             }
         }
 
@@ -121,6 +155,7 @@ namespace RecaudaciónImpuestosVehiculos
                             }
 
                             DatosInforme.DataSource = dt;
+                            ConfigurarEncabezados();
                         }
                     }
                 }
