@@ -1,15 +1,10 @@
-﻿using RecaudaciónImpuestosVehiculos.Controlador;
+using RecaudaciónImpuestosVehiculos.Controlador;
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.IO;
 using System.Windows.Forms;
-using iText.IO.Font.Constants;
-using iText.Kernel.Font;
-using iText.Kernel.Pdf;
-using iText.Layout;
-using iText.Layout.Element;
-using iText.Layout.Properties;
 
 namespace RecaudaciónImpuestosVehiculos
 {
@@ -148,72 +143,40 @@ namespace RecaudaciónImpuestosVehiculos
 
             try
             {
+                List<string> encabezados = new List<string>();
+                foreach (DataGridViewColumn columna in DatosInforme.Columns)
+                {
+                    encabezados.Add(columna.HeaderText);
+                }
+
+                List<string[]> filas = new List<string[]>();
+                foreach (DataGridViewRow filaGrid in DatosInforme.Rows)
+                {
+                    if (filaGrid.IsNewRow) continue;
+                    string[] valores = new string[DatosInforme.Columns.Count];
+                    for (int i = 0; i < DatosInforme.Columns.Count; i++)
+                    {
+                        object valor = filaGrid.Cells[i].Value;
+                        valores[i] = valor != null ? valor.ToString() : string.Empty;
+                    }
+                    filas.Add(valores);
+                }
+
                 string rutaPdf = Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
                     "SeguimientoPagos_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".pdf");
 
-                using (PdfWriter writer = new PdfWriter(rutaPdf))
+                bool generado = GeneradorPdf.GuardarTabla(
+                    "COBROS S.A. - Reporte de Seguimiento de Pagos",
+                    encabezados,
+                    filas,
+                    rutaPdf);
+
+                if (!generado)
                 {
-                    using (PdfDocument pdf = new PdfDocument(writer))
-                    {
-                        using (Document doc = new Document(pdf))
-                        {
-                            PdfFont fuenteTitulo = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD);
-                            PdfFont fuenteNormal = PdfFontFactory.CreateFont(StandardFonts.HELVETICA);
-
-                            doc.Add(new Paragraph("COBROS S.A.")
-                                .SetFont(fuenteTitulo)
-                                .SetFontSize(18)
-                                .SetTextAlignment(TextAlignment.CENTER));
-
-                            doc.Add(new Paragraph("Reporte de Seguimiento de Pagos")
-                                .SetFont(fuenteTitulo)
-                                .SetFontSize(13)
-                                .SetTextAlignment(TextAlignment.CENTER));
-
-                            doc.Add(new Paragraph("Generado: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss"))
-                                .SetFont(fuenteNormal)
-                                .SetFontSize(9)
-                                .SetTextAlignment(TextAlignment.RIGHT));
-
-                            doc.Add(new Paragraph(" ").SetFont(fuenteNormal).SetFontSize(9));
-
-                            int totalColumnas = DatosInforme.Columns.Count;
-                            Table tabla = new Table(totalColumnas).UseAllAvailableWidth();
-
-                            foreach (DataGridViewColumn col in DatosInforme.Columns)
-                            {
-                                Cell celdaEncabezado = new Cell()
-                                    .Add(new Paragraph(col.HeaderText)
-                                        .SetFont(fuenteTitulo)
-                                        .SetFontSize(9))
-                                    .SetTextAlignment(TextAlignment.CENTER);
-                                tabla.AddHeaderCell(celdaEncabezado);
-                            }
-
-                            foreach (DataGridViewRow fila in DatosInforme.Rows)
-                            {
-                                if (fila.IsNewRow) continue;
-                                foreach (DataGridViewCell celdaGrid in fila.Cells)
-                                {
-                                    string texto = celdaGrid.Value != null ? celdaGrid.Value.ToString() : "";
-                                    Cell celda = new Cell()
-                                        .Add(new Paragraph(texto)
-                                            .SetFont(fuenteNormal)
-                                            .SetFontSize(8));
-                                    tabla.AddCell(celda);
-                                }
-                            }
-
-                            doc.Add(tabla);
-
-                            doc.Add(new Paragraph(" ").SetFont(fuenteNormal).SetFontSize(9));
-                            doc.Add(new Paragraph("Documento generado automáticamente por el sistema de recaudación de COBROS S.A.")
-                                .SetFont(fuenteNormal)
-                                .SetFontSize(8)
-                                .SetTextAlignment(TextAlignment.CENTER));
-                        }
-                    }
+                    MessageBox.Show("No se pudo generar el PDF. Verifique que la impresora 'Microsoft Print to PDF' esté instalada en el sistema.",
+                        "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
                 }
 
                 MessageBox.Show("PDF guardado en: " + rutaPdf, "Éxito",

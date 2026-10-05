@@ -1,4 +1,4 @@
-﻿using RecaudaciónImpuestosVehiculos.Controlador;
+using RecaudaciónImpuestosVehiculos.Controlador;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -8,10 +8,6 @@ using System.Net;
 using System.Net.Mail;
 using System.Text;
 using System.Windows.Forms;
-using iText.Kernel.Pdf;
-using iText.Layout;
-using iText.Layout.Element;
-using iText.Layout.Properties;
 
 namespace RecaudaciónImpuestosVehiculos
 {
@@ -352,10 +348,11 @@ namespace RecaudaciónImpuestosVehiculos
                                 if (reader.Read())
                                 {
                                     decimal total = Convert.ToDecimal(reader["Total"]);
-                                    detalle.AppendLine("Deuda #" + reader["id"] +
-                                        " | Impuesto: " + Convert.ToDecimal(reader["Impuesto"]).ToString("N2") +
-                                        " | Recargo: " + Convert.ToDecimal(reader["Recargo"]).ToString("N2") +
-                                        " | Total: " + total.ToString("N2"));
+                                    detalle.AppendLine("Deuda #" + reader["id"]);
+                                    detalle.AppendLine("  Impuesto: " + Convert.ToDecimal(reader["Impuesto"]).ToString("N2"));
+                                    detalle.AppendLine("  Recargo:  " + Convert.ToDecimal(reader["Recargo"]).ToString("N2"));
+                                    detalle.AppendLine("  Total:    " + total.ToString("N2"));
+                                    detalle.AppendLine();
                                     totalGeneral += total;
                                 }
                             }
@@ -363,24 +360,28 @@ namespace RecaudaciónImpuestosVehiculos
                     }
                 }
 
+                StringBuilder contenido = new StringBuilder();
+                contenido.AppendLine("Comprobante de Pago");
+                contenido.AppendLine();
+                contenido.AppendLine("Fecha: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss"));
+                contenido.AppendLine("Cliente: " + nombreCompleto);
+                contenido.AppendLine("DNI: " + dni);
+                contenido.AppendLine("Forma de pago: " + ObtenerTextoFormaPago(tipoPago));
+                contenido.AppendLine();
+                contenido.AppendLine(detalle.ToString());
+                contenido.AppendLine("TOTAL PAGADO: " + totalGeneral.ToString("N2"));
+
                 string rutaPdf = Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
                     "ComprobantePago_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".pdf");
 
-                using (PdfWriter writer = new PdfWriter(rutaPdf))
-                using (PdfDocument pdf = new PdfDocument(writer))
-                using (Document doc = new Document(pdf))
+                bool generado = GeneradorPdf.GuardarTexto("COBROS S.A.", contenido.ToString(), rutaPdf);
+
+                if (!generado)
                 {
-                    doc.Add(new Paragraph("COBROS S.A.").SetBold().SetFontSize(18));
-                    doc.Add(new Paragraph("Comprobante de Pago").SetFontSize(14));
-                    doc.Add(new Paragraph(" "));
-                    doc.Add(new Paragraph("Fecha: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss")));
-                    doc.Add(new Paragraph("Cliente: " + nombreCompleto));
-                    doc.Add(new Paragraph("DNI: " + dni));
-                    doc.Add(new Paragraph("Forma de pago: " + ObtenerTextoFormaPago(tipoPago)));
-                    doc.Add(new Paragraph(" "));
-                    doc.Add(new Paragraph(detalle.ToString()));
-                    doc.Add(new Paragraph("TOTAL PAGADO: " + totalGeneral.ToString("N2")).SetBold());
+                    MessageBox.Show("No se pudo generar el comprobante en PDF. Verifique que la impresora 'Microsoft Print to PDF' esté instalada en el sistema.",
+                        "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
                 }
 
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
