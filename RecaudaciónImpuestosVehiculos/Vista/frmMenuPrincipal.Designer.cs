@@ -2,15 +2,8 @@
 {
     partial class frmMenuPrincipal
     {
-        /// <summary>
-        ///  Required designer variable.
-        /// </summary>
         private System.ComponentModel.IContainer components = null;
 
-        /// <summary>
-        ///  Clean up any resources being used.
-        /// </summary>
-        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
         protected override void Dispose(bool disposing)
         {
             if (disposing && (components != null))
@@ -22,15 +15,11 @@
 
         #region Windows Form Designer generated code
 
-        /// <summary>
-        ///  Required method for Designer support - do not modify
-        ///  the contents of this method with the code editor.
-        /// </summary>
         private void InitializeComponent()
         {
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(frmMenuPrincipal));
             btnPagar = new Button();
-            btnEnviarCartas = new Button();
+            btnEnviarNotificacion = new Button();
             btnGenerarInformes = new Button();
             btnSeguimientoPagos = new Button();
             label1 = new Label();
@@ -62,17 +51,17 @@
             btnPagar.UseVisualStyleBackColor = true;
             btnPagar.Click += btnPagar_Click;
             // 
-            // btnEnviarCartas
+            // btnEnviarNotificacion
             // 
-            btnEnviarCartas.Anchor = AnchorStyles.None;
-            btnEnviarCartas.Location = new Point(403, 188);
-            btnEnviarCartas.Margin = new Padding(3, 2, 3, 2);
-            btnEnviarCartas.Name = "btnEnviarCartas";
-            btnEnviarCartas.Size = new Size(176, 22);
-            btnEnviarCartas.TabIndex = 1;
-            btnEnviarCartas.Text = "Enviar Cartas";
-            btnEnviarCartas.UseVisualStyleBackColor = true;
-            btnEnviarCartas.Click += btnEnviarCartas_Click;
+            btnEnviarNotificacion.Anchor = AnchorStyles.None;
+            btnEnviarNotificacion.Location = new Point(403, 188);
+            btnEnviarNotificacion.Margin = new Padding(3, 2, 3, 2);
+            btnEnviarNotificacion.Name = "btnEnviarNotificacion";
+            btnEnviarNotificacion.Size = new Size(176, 22);
+            btnEnviarNotificacion.TabIndex = 1;
+            btnEnviarNotificacion.Text = "Enviar Notificación";
+            btnEnviarNotificacion.UseVisualStyleBackColor = true;
+            btnEnviarNotificacion.Click += btnEnviarNotificacion_Click;
             // 
             // btnGenerarInformes
             // 
@@ -214,7 +203,7 @@
             Controls.Add(label1);
             Controls.Add(btnSeguimientoPagos);
             Controls.Add(btnGenerarInformes);
-            Controls.Add(btnEnviarCartas);
+            Controls.Add(btnEnviarNotificacion);
             Controls.Add(btnPagar);
             Margin = new Padding(3, 2, 3, 2);
             Name = "frmMenuPrincipal";
@@ -232,7 +221,7 @@
         #endregion
 
         private Button btnPagar;
-        private Button btnEnviarCartas;
+        private Button btnEnviarNotificacion;
         private Button btnGenerarInformes;
         private Button btnSeguimientoPagos;
         private Label label1;

@@ -16,7 +16,7 @@ namespace RecaudaciónImpuestosVehiculos
             AbrirVentana(new frmControlPagos());
         }
 
-        private void btnEnviarCartas_Click(object sender, EventArgs e)
+        private void btnEnviarNotificacion_Click(object sender, EventArgs e)
         {
             AbrirVentana(new frmNotificacionDeuda());
         }

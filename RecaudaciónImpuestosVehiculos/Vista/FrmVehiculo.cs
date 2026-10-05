@@ -18,7 +18,6 @@ namespace RecaudaciónImpuestosVehiculos.Vista
             InitializeComponent();
             this.FormClosing += Vehiculo_FormClosing;
 
-            // Inicializa la conexión aquí
             conexionSQL = new ConeccionSQL();
         }
 
@@ -59,7 +58,6 @@ namespace RecaudaciónImpuestosVehiculos.Vista
                                 return;
                             }
 
-                            // Obtener valores de los controles
                             decimal valor = Convert.ToDecimal(ValorTextBox.Text);
                             int año = Convert.ToInt32(AñoTextBox.Text);
                             int cilindrada = Convert.ToInt32(CilindradaTextBox.Text);
@@ -67,7 +65,6 @@ namespace RecaudaciónImpuestosVehiculos.Vista
                             string placa = PlacaTextBox.Text;
                             string dniPropietario = DNIPersonaTextBox.Text;
 
-                            // Ejemplo de cómo obtener el ID de persona por DNI
                             int idPropietario = ObtenerIdPersonaPorDNI(dniPropietario, connection);
 
                             if (idPropietario == -1)
@@ -92,11 +89,10 @@ namespace RecaudaciónImpuestosVehiculos.Vista
 
                             LimpiarControlesVehiculo();
 
-                            // Llamar al procedimiento CalcularPagoDeuda
                             LlamarProcedimientoCalcularPagoDeuda(idPropietario, placa, connection);
 
                             string cuerpoCorreo = ObtenerCuerpoCorreo(idPropietario, placa);
-                            EnviarCorreo(idPropietario,"Notificación de Pago", cuerpoCorreo);
+                            EnviarCorreo(idPropietario, "Notificación de Deuda Pendiente", cuerpoCorreo);
                         }
                     }
                 }
@@ -108,11 +104,6 @@ namespace RecaudaciónImpuestosVehiculos.Vista
             catch (Exception ex)
             {
                 MessageBox.Show($"Error general al guardar vehículo: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-            finally
-            {
-                // Asegúrate de cerrar la conexión después de utilizarla
-                // No es necesario llamar a conexionSQL.CerrarConexion() ya que Dispose ya lo hace
             }
         }
 
@@ -194,7 +185,6 @@ namespace RecaudaciónImpuestosVehiculos.Vista
         {
             try
             {
-                // Obtener la dirección de correo electrónico del propietario
                 string destinatario = ObtenerCorreoElectronico(idPersona);
 
                 if (string.IsNullOrEmpty(destinatario))
@@ -203,16 +193,15 @@ namespace RecaudaciónImpuestosVehiculos.Vista
                     return;
                 }
                 string nombreEmpresa = "COBROS S.A.";
-                string remitente = SecretManager.ObtenerEmailRemitente(); // Ingresa tu dirección de correo aquí
-                string contraseña = SecretManager.ObtenerPasswordEmail(); // Ingresa tu contraseña aquí
+                string remitente = SecretManager.ObtenerEmailRemitente();
+                string contraseña = SecretManager.ObtenerPasswordEmail();
 
                 using (SmtpClient smtpClient = new SmtpClient("smtp.gmail.com"))
                 {
-                    smtpClient.Port = 587; // Puerto estándar para conexiones TLS
+                    smtpClient.Port = 587;
                     smtpClient.Credentials = new NetworkCredential(remitente, contraseña);
-                    smtpClient.EnableSsl = true; // Habilitar SSL/TLS
+                    smtpClient.EnableSsl = true;
 
-                    // Configurar el tipo de seguridad SSL/TLS
                     smtpClient.DeliveryMethod = SmtpDeliveryMethod.Network;
                     smtpClient.UseDefaultCredentials = false;
 
@@ -236,7 +225,6 @@ namespace RecaudaciónImpuestosVehiculos.Vista
             }
         }
 
-        // Función para obtener la dirección de correo electrónico del propietario
         private string ObtenerCorreoElectronico(int idPersona)
         {
             try
@@ -261,6 +249,7 @@ namespace RecaudaciónImpuestosVehiculos.Vista
                 return null;
             }
         }
+
         private string ObtenerCuerpoCorreo(int idPersona, string placaVehiculo)
         {
             string cuerpoCorreo = string.Empty;

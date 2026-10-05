@@ -4,6 +4,8 @@ using System.Data;
 using System.Data.SqlClient;
 using System.IO;
 using System.Windows.Forms;
+using iText.IO.Font.Constants;
+using iText.Kernel.Font;
 using iText.Kernel.Pdf;
 using iText.Layout;
 using iText.Layout.Element;
@@ -151,30 +153,67 @@ namespace RecaudaciónImpuestosVehiculos
                     "SeguimientoPagos_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".pdf");
 
                 using (PdfWriter writer = new PdfWriter(rutaPdf))
-                using (PdfDocument pdf = new PdfDocument(writer))
-                using (Document doc = new Document(pdf))
                 {
-                    doc.Add(new Paragraph("Seguimiento de Pagos").SetBold().SetFontSize(16));
-                    doc.Add(new Paragraph("Generado: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss")));
-                    doc.Add(new Paragraph(" "));
-
-                    Table tabla = new Table(DatosInforme.Columns.Count).UseAllAvailableWidth();
-
-                    foreach (DataGridViewColumn col in DatosInforme.Columns)
+                    using (PdfDocument pdf = new PdfDocument(writer))
                     {
-                        tabla.AddHeaderCell(new Cell().Add(new Paragraph(col.HeaderText).SetBold()));
-                    }
-
-                    foreach (DataGridViewRow fila in DatosInforme.Rows)
-                    {
-                        if (fila.IsNewRow) continue;
-                        foreach (DataGridViewCell celda in fila.Cells)
+                        using (Document doc = new Document(pdf))
                         {
-                            tabla.AddCell(new Cell().Add(new Paragraph(celda.Value != null ? celda.Value.ToString() : "")));
+                            PdfFont fuenteTitulo = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD);
+                            PdfFont fuenteNormal = PdfFontFactory.CreateFont(StandardFonts.HELVETICA);
+
+                            doc.Add(new Paragraph("COBROS S.A.")
+                                .SetFont(fuenteTitulo)
+                                .SetFontSize(18)
+                                .SetTextAlignment(TextAlignment.CENTER));
+
+                            doc.Add(new Paragraph("Reporte de Seguimiento de Pagos")
+                                .SetFont(fuenteTitulo)
+                                .SetFontSize(13)
+                                .SetTextAlignment(TextAlignment.CENTER));
+
+                            doc.Add(new Paragraph("Generado: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss"))
+                                .SetFont(fuenteNormal)
+                                .SetFontSize(9)
+                                .SetTextAlignment(TextAlignment.RIGHT));
+
+                            doc.Add(new Paragraph(" ").SetFont(fuenteNormal).SetFontSize(9));
+
+                            int totalColumnas = DatosInforme.Columns.Count;
+                            Table tabla = new Table(totalColumnas).UseAllAvailableWidth();
+
+                            foreach (DataGridViewColumn col in DatosInforme.Columns)
+                            {
+                                Cell celdaEncabezado = new Cell()
+                                    .Add(new Paragraph(col.HeaderText)
+                                        .SetFont(fuenteTitulo)
+                                        .SetFontSize(9))
+                                    .SetTextAlignment(TextAlignment.CENTER);
+                                tabla.AddHeaderCell(celdaEncabezado);
+                            }
+
+                            foreach (DataGridViewRow fila in DatosInforme.Rows)
+                            {
+                                if (fila.IsNewRow) continue;
+                                foreach (DataGridViewCell celdaGrid in fila.Cells)
+                                {
+                                    string texto = celdaGrid.Value != null ? celdaGrid.Value.ToString() : "";
+                                    Cell celda = new Cell()
+                                        .Add(new Paragraph(texto)
+                                            .SetFont(fuenteNormal)
+                                            .SetFontSize(8));
+                                    tabla.AddCell(celda);
+                                }
+                            }
+
+                            doc.Add(tabla);
+
+                            doc.Add(new Paragraph(" ").SetFont(fuenteNormal).SetFontSize(9));
+                            doc.Add(new Paragraph("Documento generado automáticamente por el sistema de recaudación de COBROS S.A.")
+                                .SetFont(fuenteNormal)
+                                .SetFontSize(8)
+                                .SetTextAlignment(TextAlignment.CENTER));
                         }
                     }
-
-                    doc.Add(tabla);
                 }
 
                 MessageBox.Show("PDF guardado en: " + rutaPdf, "Éxito",
