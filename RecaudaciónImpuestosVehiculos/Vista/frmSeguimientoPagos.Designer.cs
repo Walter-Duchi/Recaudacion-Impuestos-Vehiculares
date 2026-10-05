@@ -2,15 +2,8 @@
 {
     partial class frmSeguimientoPagos
     {
-        /// <summary>
-        /// Required designer variable.
-        /// </summary>
         private System.ComponentModel.IContainer components = null;
 
-        /// <summary>
-        /// Clean up any resources being used.
-        /// </summary>
-        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
         protected override void Dispose(bool disposing)
         {
             if (disposing && (components != null))
@@ -20,161 +13,158 @@
             base.Dispose(disposing);
         }
 
-        #region Windows Form Designer generated code
-
-        /// <summary>
-        /// Required method for Designer support - do not modify
-        /// the contents of this method with the code editor.
-        /// </summary>
         private void InitializeComponent()
         {
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(frmSeguimientoPagos));
-            btnRegresar = new Button();
-            txtNombrePropietario = new TextBox();
-            groupBox1 = new GroupBox();
-            DatosInforme = new DataGridView();
-            label2 = new Label();
-            btnGuardarPDF = new Button();
-            btnConsultarPagos = new Button();
-            label1 = new Label();
-            cmbTipoPago = new ComboBox();
-            groupBox1.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)DatosInforme).BeginInit();
-            SuspendLayout();
+            this.btnRegresar = new System.Windows.Forms.Button();
+            this.txtNombrePropietario = new System.Windows.Forms.TextBox();
+            this.groupBox1 = new System.Windows.Forms.GroupBox();
+            this.DatosInforme = new System.Windows.Forms.DataGridView();
+            this.label2 = new System.Windows.Forms.Label();
+            this.btnGuardarPDF = new System.Windows.Forms.Button();
+            this.btnConsultarPagos = new System.Windows.Forms.Button();
+            this.label1 = new System.Windows.Forms.Label();
+            this.cmbTipoPago = new System.Windows.Forms.ComboBox();
+            this.groupBox1.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.DatosInforme)).BeginInit();
+            this.SuspendLayout();
             // 
             // btnRegresar
             // 
-            btnRegresar.BackgroundImage = (Image)resources.GetObject("btnRegresar.BackgroundImage");
-            btnRegresar.ForeColor = Color.White;
-            btnRegresar.Location = new Point(0, 0);
-            btnRegresar.Margin = new Padding(3, 2, 3, 2);
-            btnRegresar.Name = "btnRegresar";
-            btnRegresar.Size = new Size(48, 41);
-            btnRegresar.TabIndex = 1;
-            btnRegresar.UseVisualStyleBackColor = true;
-            btnRegresar.Click += btnRegresar_Click;
+            this.btnRegresar.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("btnRegresar.BackgroundImage")));
+            this.btnRegresar.ForeColor = System.Drawing.Color.White;
+            this.btnRegresar.Location = new System.Drawing.Point(0, 0);
+            this.btnRegresar.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.btnRegresar.Name = "btnRegresar";
+            this.btnRegresar.Size = new System.Drawing.Size(48, 41);
+            this.btnRegresar.TabIndex = 1;
+            this.btnRegresar.UseVisualStyleBackColor = true;
+            this.btnRegresar.Click += new System.EventHandler(this.btnRegresar_Click);
             // 
             // txtNombrePropietario
             // 
-            txtNombrePropietario.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            txtNombrePropietario.Location = new Point(274, 89);
-            txtNombrePropietario.Name = "txtNombrePropietario";
-            txtNombrePropietario.Size = new Size(424, 23);
-            txtNombrePropietario.TabIndex = 6;
+            this.txtNombrePropietario.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.txtNombrePropietario.Location = new System.Drawing.Point(274, 89);
+            this.txtNombrePropietario.Name = "txtNombrePropietario";
+            this.txtNombrePropietario.Size = new System.Drawing.Size(424, 23);
+            this.txtNombrePropietario.TabIndex = 6;
             // 
             // groupBox1
             // 
-            groupBox1.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            groupBox1.Controls.Add(DatosInforme);
-            groupBox1.Location = new Point(12, 182);
-            groupBox1.Margin = new Padding(3, 2, 3, 2);
-            groupBox1.Name = "groupBox1";
-            groupBox1.Padding = new Padding(3, 2, 3, 2);
-            groupBox1.Size = new Size(833, 320);
-            groupBox1.TabIndex = 5;
-            groupBox1.TabStop = false;
-            groupBox1.Text = "Registro de Informes";
+            this.groupBox1.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom)
+            | System.Windows.Forms.AnchorStyles.Left)
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.groupBox1.Controls.Add(this.DatosInforme);
+            this.groupBox1.Location = new System.Drawing.Point(12, 182);
+            this.groupBox1.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.groupBox1.Name = "groupBox1";
+            this.groupBox1.Padding = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.groupBox1.Size = new System.Drawing.Size(833, 320);
+            this.groupBox1.TabIndex = 5;
+            this.groupBox1.TabStop = false;
+            this.groupBox1.Text = "Registro de Informes";
             // 
             // DatosInforme
             // 
-            DatosInforme.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            DatosInforme.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            DatosInforme.Location = new Point(5, 20);
-            DatosInforme.Margin = new Padding(3, 2, 3, 2);
-            DatosInforme.Name = "DatosInforme";
-            DatosInforme.RowHeadersWidth = 51;
-            DatosInforme.RowTemplate.Height = 25;
-            DatosInforme.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            DatosInforme.Size = new Size(822, 296);
-            DatosInforme.TabIndex = 3;
-            DatosInforme.CellContentClick += dataGridView1_CellContentClick;
+            this.DatosInforme.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom)
+            | System.Windows.Forms.AnchorStyles.Left)
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.DatosInforme.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            this.DatosInforme.Location = new System.Drawing.Point(5, 20);
+            this.DatosInforme.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.DatosInforme.Name = "DatosInforme";
+            this.DatosInforme.RowHeadersWidth = 51;
+            this.DatosInforme.RowTemplate.Height = 25;
+            this.DatosInforme.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
+            this.DatosInforme.Size = new System.Drawing.Size(822, 296);
+            this.DatosInforme.TabIndex = 3;
+            this.DatosInforme.CellContentClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dataGridView1_CellContentClick);
             // 
             // label2
             // 
-            label2.AutoSize = true;
-            label2.Location = new Point(123, 91);
-            label2.Name = "label2";
-            label2.Size = new Size(132, 15);
-            label2.TabIndex = 8;
-            label2.Text = "Propietario de Vehiculo:";
+            this.label2.AutoSize = true;
+            this.label2.Location = new System.Drawing.Point(123, 91);
+            this.label2.Name = "label2";
+            this.label2.Size = new System.Drawing.Size(130, 15);
+            this.label2.TabIndex = 8;
+            this.label2.Text = "Propietario de Vehiculo:";
             // 
             // btnGuardarPDF
             // 
-            btnGuardarPDF.Anchor = AnchorStyles.Top;
-            btnGuardarPDF.BackColor = Color.Transparent;
-            btnGuardarPDF.BackgroundImage = (Image)resources.GetObject("btnGuardarPDF.BackgroundImage");
-            btnGuardarPDF.Location = new Point(398, 114);
-            btnGuardarPDF.Margin = new Padding(3, 2, 3, 2);
-            btnGuardarPDF.Name = "btnGuardarPDF";
-            btnGuardarPDF.Size = new Size(72, 60);
-            btnGuardarPDF.TabIndex = 10;
-            btnGuardarPDF.UseVisualStyleBackColor = false;
-            btnGuardarPDF.Click += btnGuardarPDF_Click;
+            this.btnGuardarPDF.Anchor = System.Windows.Forms.AnchorStyles.Top;
+            this.btnGuardarPDF.BackColor = System.Drawing.Color.Transparent;
+            this.btnGuardarPDF.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("btnGuardarPDF.BackgroundImage")));
+            this.btnGuardarPDF.Location = new System.Drawing.Point(398, 114);
+            this.btnGuardarPDF.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.btnGuardarPDF.Name = "btnGuardarPDF";
+            this.btnGuardarPDF.Size = new System.Drawing.Size(72, 60);
+            this.btnGuardarPDF.TabIndex = 10;
+            this.btnGuardarPDF.UseVisualStyleBackColor = false;
+            this.btnGuardarPDF.Click += new System.EventHandler(this.btnGuardarPDF_Click);
             // 
             // btnConsultarPagos
             // 
-            btnConsultarPagos.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            btnConsultarPagos.BackColor = Color.Transparent;
-            btnConsultarPagos.BackgroundImage = (Image)resources.GetObject("btnConsultarPagos.BackgroundImage");
-            btnConsultarPagos.Location = new Point(703, 78);
-            btnConsultarPagos.Margin = new Padding(3, 2, 3, 2);
-            btnConsultarPagos.Name = "btnConsultarPagos";
-            btnConsultarPagos.Size = new Size(48, 41);
-            btnConsultarPagos.TabIndex = 9;
-            btnConsultarPagos.UseVisualStyleBackColor = false;
-            btnConsultarPagos.Click += btnConsultarPagos_Click;
+            this.btnConsultarPagos.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.btnConsultarPagos.BackColor = System.Drawing.Color.Transparent;
+            this.btnConsultarPagos.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("btnConsultarPagos.BackgroundImage")));
+            this.btnConsultarPagos.Location = new System.Drawing.Point(703, 78);
+            this.btnConsultarPagos.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.btnConsultarPagos.Name = "btnConsultarPagos";
+            this.btnConsultarPagos.Size = new System.Drawing.Size(48, 41);
+            this.btnConsultarPagos.TabIndex = 9;
+            this.btnConsultarPagos.UseVisualStyleBackColor = false;
+            this.btnConsultarPagos.Click += new System.EventHandler(this.btnConsultarPagos_Click);
             // 
             // label1
             // 
-            label1.AutoSize = true;
-            label1.Location = new Point(123, 46);
-            label1.Name = "label1";
-            label1.Size = new Size(73, 15);
-            label1.TabIndex = 11;
-            label1.Text = "Tipo de dato";
+            this.label1.AutoSize = true;
+            this.label1.Location = new System.Drawing.Point(123, 46);
+            this.label1.Name = "label1";
+            this.label1.Size = new System.Drawing.Size(73, 15);
+            this.label1.TabIndex = 11;
+            this.label1.Text = "Tipo de dato";
             // 
             // cmbTipoPago
             // 
-            cmbTipoPago.FormattingEnabled = true;
-            cmbTipoPago.Items.AddRange(new object[] { "DNI", "Matrícula", "Nombre del Dueño" });
-            cmbTipoPago.Location = new Point(274, 46);
-            cmbTipoPago.Name = "cmbTipoPago";
-            cmbTipoPago.Size = new Size(121, 23);
-            cmbTipoPago.TabIndex = 12;
+            this.cmbTipoPago.FormattingEnabled = true;
+            this.cmbTipoPago.Items.AddRange(new object[] { "DNI", "Matrícula", "Nombre del Dueño" });
+            this.cmbTipoPago.Location = new System.Drawing.Point(274, 46);
+            this.cmbTipoPago.Name = "cmbTipoPago";
+            this.cmbTipoPago.Size = new System.Drawing.Size(121, 23);
+            this.cmbTipoPago.TabIndex = 12;
             // 
             // frmSeguimientoPagos
             // 
-            AutoScaleDimensions = new SizeF(7F, 15F);
-            AutoScaleMode = AutoScaleMode.Font;
-            BackColor = Color.LightBlue;
-            ClientSize = new Size(844, 504);
-            Controls.Add(cmbTipoPago);
-            Controls.Add(label1);
-            Controls.Add(btnGuardarPDF);
-            Controls.Add(btnConsultarPagos);
-            Controls.Add(label2);
-            Controls.Add(txtNombrePropietario);
-            Controls.Add(groupBox1);
-            Controls.Add(btnRegresar);
-            Margin = new Padding(3, 2, 3, 2);
-            Name = "frmSeguimientoPagos";
-            Text = "Seguimiento de Pagos";
-            groupBox1.ResumeLayout(false);
-            ((System.ComponentModel.ISupportInitialize)DatosInforme).EndInit();
-            ResumeLayout(false);
-            PerformLayout();
+            this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.BackColor = System.Drawing.Color.LightBlue;
+            this.ClientSize = new System.Drawing.Size(844, 504);
+            this.Controls.Add(this.cmbTipoPago);
+            this.Controls.Add(this.label1);
+            this.Controls.Add(this.btnGuardarPDF);
+            this.Controls.Add(this.btnConsultarPagos);
+            this.Controls.Add(this.label2);
+            this.Controls.Add(this.txtNombrePropietario);
+            this.Controls.Add(this.groupBox1);
+            this.Controls.Add(this.btnRegresar);
+            this.Margin = new System.Windows.Forms.Padding(3, 2, 3, 2);
+            this.Name = "frmSeguimientoPagos";
+            this.Text = "Seguimiento de Pagos";
+            this.groupBox1.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)(this.DatosInforme)).EndInit();
+            this.ResumeLayout(false);
+            this.PerformLayout();
         }
 
-        #endregion
-
-        private Button btnRegresar;
-        private TextBox txtNombrePropietario;
-        private GroupBox groupBox1;
-        private DataGridView DatosInforme;
-        private Label label2;
-        private Button btnGuardarPDF;
-        private Button btnConsultarPagos;
-        private Label label1;
-        private ComboBox cmbTipoPago;
+        private System.Windows.Forms.Button btnRegresar;
+        private System.Windows.Forms.TextBox txtNombrePropietario;
+        private System.Windows.Forms.GroupBox groupBox1;
+        private System.Windows.Forms.DataGridView DatosInforme;
+        private System.Windows.Forms.Label label2;
+        private System.Windows.Forms.Button btnGuardarPDF;
+        private System.Windows.Forms.Button btnConsultarPagos;
+        private System.Windows.Forms.Label label1;
+        private System.Windows.Forms.ComboBox cmbTipoPago;
     }
 }

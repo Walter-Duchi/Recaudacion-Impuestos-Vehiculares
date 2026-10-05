@@ -1,3 +1,4 @@
+﻿using RecaudaciónImpuestosVehiculos.Controlador;
 using RecaudaciónImpuestosVehiculos.Vista;
 
 namespace RecaudaciónImpuestosVehiculos
@@ -8,7 +9,6 @@ namespace RecaudaciónImpuestosVehiculos
         {
             InitializeComponent();
             this.WindowState = FormWindowState.Maximized;
-
         }
 
         private void btnPagar_Click(object sender, EventArgs e)
@@ -18,7 +18,7 @@ namespace RecaudaciónImpuestosVehiculos
 
         private void btnEnviarCartas_Click(object sender, EventArgs e)
         {
-            AbrirVentana(new frmEnvioCartas());
+            AbrirVentana(new frmNotificacionDeuda());
         }
 
         private void btnGenerarInformes_Click(object sender, EventArgs e)
@@ -31,11 +31,40 @@ namespace RecaudaciónImpuestosVehiculos
             AbrirVentana(new frmSeguimientoPagos());
         }
 
+        private bool VerificarConexionBaseDatos()
+        {
+            try
+            {
+                using (ConeccionSQL conexionSQL = new ConeccionSQL())
+                {
+                    using (var conexion = conexionSQL.AbrirConexion())
+                    {
+                        return conexion != null && conexion.State == System.Data.ConnectionState.Open;
+                    }
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         private void AbrirVentana(Form ventana)
         {
+            if (!VerificarConexionBaseDatos())
+            {
+                MessageBox.Show(
+                    "No se pudo establecer conexión con la base de datos.\n" +
+                    "La aplicación requiere conexión a internet para funcionar correctamente.",
+                    "Sin conexión a la base de datos",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ventana.Dispose();
+                return;
+            }
+
             this.Hide();
 
-            if (ventana is frmEnvioCartas envioCartasForm)
+            if (ventana is frmNotificacionDeuda envioCartasForm)
             {
                 envioCartasForm.FormularioPrincipal = this;
             }
@@ -67,8 +96,6 @@ namespace RecaudaciónImpuestosVehiculos
             ventana.WindowState = FormWindowState.Maximized;
 
             ventana.ShowDialog();
-
-
         }
 
         private void btnRegistrarUsuario_Click(object sender, EventArgs e)

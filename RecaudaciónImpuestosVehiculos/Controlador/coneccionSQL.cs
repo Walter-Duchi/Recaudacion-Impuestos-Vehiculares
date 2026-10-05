@@ -10,16 +10,36 @@ namespace RecaudaciónImpuestosVehiculos.Controlador
 
         public ConeccionSQL()
         {
-            // Modifica la cadena de conexión según tu configuración
-            connectionString = "Server=(localdb)\\MSSQLLocalDB;Database=RIV_BD;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True";
-
+            connectionString = SecretManager.ObtenerConnectionString();
             conexion = new SqlConnection(connectionString);
+        }
+
+        public static bool HayConexionInternet()
+        {
+            try
+            {
+                using (var cliente = new System.Net.Http.HttpClient())
+                {
+                    cliente.Timeout = TimeSpan.FromSeconds(5);
+                    var respuesta = cliente.GetAsync("https://www.google.com").GetAwaiter().GetResult();
+                    return respuesta.IsSuccessStatusCode;
+                }
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         public SqlConnection AbrirConexion()
         {
             try
             {
+                if (string.IsNullOrWhiteSpace(connectionString))
+                {
+                    throw new InvalidOperationException("No se encontró la cadena de conexión en secrets.json.");
+                }
+
                 if (conexion == null)
                 {
                     conexion = new SqlConnection(connectionString);
@@ -34,7 +54,6 @@ namespace RecaudaciónImpuestosVehiculos.Controlador
             }
             catch (Exception ex)
             {
-                // Manejar la excepción según tus necesidades (puedes lanzarla nuevamente o loggearla)
                 throw new Exception("Error al abrir la conexión: " + ex.Message);
             }
         }
@@ -43,17 +62,18 @@ namespace RecaudaciónImpuestosVehiculos.Controlador
         {
             try
             {
-                if (conexion.State == System.Data.ConnectionState.Open)
+                if (conexion != null && conexion.State == System.Data.ConnectionState.Open)
                     conexion.Close();
             }
-            catch (Exception ex)
+            catch
             {
-                // Manejar la excepción según tus necesidades (puedes lanzarla nuevamente o loggearla)
-                throw new Exception("Error al cerrar la conexión: " + ex.Message);
             }
             finally
             {
-                conexion.Dispose(); // Liberar recursos
+                if (conexion != null)
+                {
+                    conexion.Dispose();
+                }
             }
         }
 

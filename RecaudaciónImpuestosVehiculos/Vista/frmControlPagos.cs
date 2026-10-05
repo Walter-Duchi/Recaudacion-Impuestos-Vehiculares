@@ -1,43 +1,36 @@
 ﻿using RecaudaciónImpuestosVehiculos.Controlador;
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
-using System.Net.Mail;
-using System.Net;
-using System.Windows.Forms;
 using System.IO;
-using System.Diagnostics;
-using System.Drawing.Printing;
+using System.Net;
+using System.Net.Mail;
+using System.Text;
+using System.Windows.Forms;
 using iText.Kernel.Pdf;
 using iText.Layout;
 using iText.Layout.Element;
-using System.Windows.Forms;
+using iText.Layout.Properties;
 
 namespace RecaudaciónImpuestosVehiculos
 {
     public partial class frmControlPagos : Form
     {
         public frmMenuPrincipal FormularioPrincipal { get; set; } = null!;
-        private ConeccionSQL conexionSQL;
-        private bool pagoRegistrado = false;
-
+        private int idPersonaSeleccionada = -1;
+        private decimal montoTotalPendiente = 0m;
 
         public frmControlPagos()
         {
             InitializeComponent();
-            this.FormClosing += ControlPagos_FormClosing;
-
-            // Inicializa la conexión aquí
-            conexionSQL = new ConeccionSQL();
-
-
+            this.FormClosing += RegistrarPago_FormClosing;
         }
 
-        private void ControlPagos_FormClosing(object? sender, FormClosingEventArgs e)
+        private void RegistrarPago_FormClosing(object? sender, FormClosingEventArgs e)
         {
             e.Cancel = true;
             this.Hide();
-
             if (FormularioPrincipal != null)
             {
                 FormularioPrincipal.Show();
@@ -47,487 +40,360 @@ namespace RecaudaciónImpuestosVehiculos
         private void btnRegresar_Click(object sender, EventArgs e)
         {
             this.Hide();
-
             if (FormularioPrincipal != null)
             {
                 FormularioPrincipal.Show();
             }
         }
 
-
-        private void btnRegistrarPago_Click(object sender, EventArgs e)
+        private void btnBuscarPersona_Click(object sender, EventArgs e)
         {
-            try
+            if (!ConeccionSQL.HayConexionInternet())
             {
-                if (ValidarCamposPago())
-                {
-                    using (SqlConnection connection = conexionSQL.AbrirConexion())
-                    {
-                        if (connection.State != ConnectionState.Open)
-                        {
-                            MessageBox.Show("Error: La conexión no está abierta.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                            return;
-                        }
-
-                        // Obtener valores de los controles
-                        int idDeuda = Convert.ToInt32(txtID_Deuda.Text);
-                        string tipoPagoTexto = cmbTipoDePago.SelectedItem.ToString();
-                        int tipoPago = ObtenerTipoPagoDesdeTexto(tipoPagoTexto);
-                        DateTime fechaPago = dtpFechaPago.Value;
-
-                        // Ejemplo de cómo obtener el ID de persona por DNI
-                        using (SqlCommand command = new SqlCommand("INSERT INTO Pago (id_deuda, Tipo, Fecha_Pago) VALUES (@idDeuda, @TipoPago, @FechaPago)", connection))
-                        {
-                            command.Parameters.AddWithValue("@idDeuda", idDeuda);
-                            command.Parameters.AddWithValue("@TipoPago", tipoPago);
-                            command.Parameters.AddWithValue("@FechaPago", fechaPago);
-
-                            command.ExecuteNonQuery();
-                        }
-
-                        MessageBox.Show("Pago registrado exitosamente.", "Éxito", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                        pagoRegistrado = true;
-
-                        // Obtener información del pago para enviar el correo
-                        EnviarCorreo(idDeuda);
-
-                        // Permitir imprimir a PDF
-                        ImprimirPago(idDeuda);
-                    }
-                }
+                MessageBox.Show("No hay conexión a internet. La aplicación requiere internet para operar.",
+                    "Sin conexión", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
             }
-            catch (SqlException ex)
+
+            string busqueda = txtBusqueda.Text.Trim();
+            if (string.IsNullOrWhiteSpace(busqueda))
             {
-                MessageBox.Show($"Error al registrar el pago: {ex.Message}", "Error de SQL", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Ingrese un número de cédula o un nombre para buscar.",
+                    "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
             }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error general al registrar el pago: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
 
+            idPersonaSeleccionada = -1;
+            montoTotalPendiente = 0m;
+            txtInformacion.Clear();
 
-        // Función para convertir el texto del ComboBox a un número según tus especificaciones
-        private int ObtenerTipoPagoDesdeTexto(string tipoPagoTexto)
-        {
-            // Aquí puedes ajustar según las opciones que hay en el ComboBox
-            switch (tipoPagoTexto)
-            {
-                case "1. Pago realizado en ventanilla":
-                    return 1;
-                case "2. Pago mediante deposito bancario (domiciliado)":
-                    return 2;
-                default:
-                    throw new ArgumentException("Opción de tipo de pago no válida");
-            }
-        }
-
-
-
-        private void EnviarCorreo(int idDeuda)
-        {
-            try
-            {
-                // Obtener información del pago
-                string cuerpoCorreo = ObtenerInformacionPago(idDeuda);
-
-                if (string.IsNullOrEmpty(cuerpoCorreo))
-                {
-                    MessageBox.Show("No se pudo obtener la información del pago para enviar el correo.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    return;
-                }
-
-                // Obtener la dirección de correo electrónico del propietario
-                string destinatario = ObtenerCorreoPropietario(idDeuda);
-
-                if (string.IsNullOrEmpty(destinatario))
-                {
-                    MessageBox.Show("No se encontró la dirección de correo electrónico del propietario.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    return;
-                }
-
-                string nombreEmpresa = "COBROS S.A.";
-                string remitente = SecretManager.ObtenerEmailRemitente(); // Ingresa tu dirección de correo aquí
-                string contraseña = SecretManager.ObtenerPasswordEmail(); // Ingresa tu contraseña aquí
-
-                using (SmtpClient smtpClient = new SmtpClient("smtp.gmail.com"))
-                {
-                    smtpClient.Port = 587; // Puerto estándar para conexiones TLS
-                    smtpClient.Credentials = new NetworkCredential(remitente, contraseña);
-                    smtpClient.EnableSsl = true; // Habilitar SSL/TLS
-
-                    // Configurar el tipo de seguridad SSL/TLS
-                    smtpClient.DeliveryMethod = SmtpDeliveryMethod.Network;
-                    smtpClient.UseDefaultCredentials = false;
-
-                    smtpClient.TargetName = "smtp.gmail.com";
-                    smtpClient.Host = "smtp.gmail.com";
-
-                    using (MailMessage mailMessage = new MailMessage())
-                    {
-                        mailMessage.From = new MailAddress(remitente, nombreEmpresa);
-                        mailMessage.To.Add(destinatario);
-                        mailMessage.Subject = "Confirmación de Pago";
-                        mailMessage.Body = cuerpoCorreo;
-
-                        smtpClient.Send(mailMessage);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error al enviar el correo: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
-
-        private string ObtenerInformacionPago(int idDeuda)
-        {
             try
             {
                 using (ConeccionSQL conexionSQL = new ConeccionSQL())
+                using (SqlConnection conexion = conexionSQL.AbrirConexion())
                 {
-                    string informacionPagoQuery = "SELECT Pago.id, Deuda.id AS id_deuda, Persona.Nombres, Persona.Apellidos, Persona.DNI, " +
-                                                  "Vehiculo.Placa, Vehiculo.Modelo, Pago.Tipo, Pago.Fecha_Pago " + // Cambiado Tipo a Tipo
-                                                  "FROM Pago " +
-                                                  "JOIN Deuda ON Pago.id_deuda = Deuda.id " +
-                                                  "JOIN Vehiculo ON Deuda.id_vehiculo = Vehiculo.id " +
-                                                  "JOIN Persona ON Vehiculo.id_persona = Persona.id " +
-                                                  "WHERE Pago.id_deuda = @idDeuda";
+                    string sql = "SELECT Per.id AS id_persona, Per.Nombres, Per.Apellidos, Per.DNI, " +
+                                 "D.id AS id_deuda, D.Impuesto, D.Recargo, D.Total " +
+                                 "FROM Persona Per " +
+                                 "INNER JOIN Deuda D ON D.id_persona = Per.id " +
+                                 "LEFT JOIN Pago P ON P.id_deuda = D.id " +
+                                 "WHERE (Per.DNI = @busqueda OR Per.Nombres LIKE @like OR Per.Apellidos LIKE @like) " +
+                                 "AND P.id IS NULL " +
+                                 "ORDER BY D.id";
 
-                    using (SqlConnection connection = conexionSQL.AbrirConexion())
+                    using (SqlCommand cmd = new SqlCommand(sql, conexion))
                     {
-                        using (SqlCommand informacionPagoCommand = new SqlCommand(informacionPagoQuery, connection))
-                        {
-                            informacionPagoCommand.Parameters.AddWithValue("@idDeuda", idDeuda);
+                        cmd.Parameters.AddWithValue("@busqueda", busqueda);
+                        cmd.Parameters.AddWithValue("@like", "%" + busqueda + "%");
 
-                            using (SqlDataReader reader = informacionPagoCommand.ExecuteReader())
+                        DataTable dt = new DataTable();
+                        using (SqlDataAdapter adapter = new SqlDataAdapter(cmd))
+                        {
+                            adapter.Fill(dt);
+                        }
+
+                        if (dt.Rows.Count == 0)
+                        {
+                            txtInformacion.Text = "No se encontró ninguna persona con ese DNI o nombre, " +
+                                                  "o la persona no tiene deudas pendientes.";
+                            return;
+                        }
+
+                        StringBuilder sb = new StringBuilder();
+                        decimal total = 0m;
+
+                        foreach (DataRow row in dt.Rows)
+                        {
+                            if (idPersonaSeleccionada < 0)
+                            {
+                                idPersonaSeleccionada = Convert.ToInt32(row["id_persona"]);
+                                sb.AppendLine("Nombre: " + row["Nombres"] + " " + row["Apellidos"]);
+                                sb.AppendLine("DNI: " + row["DNI"]);
+                                sb.AppendLine("--------------------------------------------------");
+                            }
+
+                            sb.AppendLine("Deuda #" + row["id_deuda"]);
+                            sb.AppendLine("  Impuesto: " + Convert.ToDecimal(row["Impuesto"]).ToString("N2"));
+                            sb.AppendLine("  Recargo:  " + Convert.ToDecimal(row["Recargo"]).ToString("N2"));
+                            sb.AppendLine("  Total:    " + Convert.ToDecimal(row["Total"]).ToString("N2"));
+                            total += Convert.ToDecimal(row["Total"]);
+                        }
+
+                        sb.AppendLine("==================================================");
+                        sb.AppendLine("TOTAL A PAGAR: " + total.ToString("N2"));
+                        txtInformacion.Text = sb.ToString();
+                        montoTotalPendiente = total;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error al buscar persona: " + ex.Message, "Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void btnRegistrarPago_Click(object sender, EventArgs e)
+        {
+            if (!ConeccionSQL.HayConexionInternet())
+            {
+                MessageBox.Show("No hay conexión a internet. La aplicación requiere internet para operar.",
+                    "Sin conexión", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (cmbTipoPago.SelectedItem == null)
+            {
+                MessageBox.Show("Seleccione el tipo de pago.", "Aviso",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (idPersonaSeleccionada < 0)
+            {
+                MessageBox.Show("Primero realice una búsqueda por DNI o nombre.", "Aviso",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            int tipoPago = cmbTipoPago.SelectedItem.ToString() == "Efectivo" ? 1 : 2;
+
+            try
+            {
+                List<int> idsDeudas = new List<int>();
+
+                using (ConeccionSQL conexionSQL = new ConeccionSQL())
+                using (SqlConnection conexion = conexionSQL.AbrirConexion())
+                {
+                    string sqlDeudas = "SELECT D.id FROM Deuda D " +
+                                       "LEFT JOIN Pago P ON P.id_deuda = D.id " +
+                                       "WHERE D.id_persona = @idPersona AND P.id IS NULL";
+                    using (SqlCommand cmdDeudas = new SqlCommand(sqlDeudas, conexion))
+                    {
+                        cmdDeudas.Parameters.AddWithValue("@idPersona", idPersonaSeleccionada);
+                        using (SqlDataReader reader = cmdDeudas.ExecuteReader())
+                        {
+                            while (reader.Read())
+                            {
+                                idsDeudas.Add(reader.GetInt32(0));
+                            }
+                        }
+                    }
+
+                    foreach (int idDeuda in idsDeudas)
+                    {
+                        using (SqlCommand cmd = new SqlCommand(
+                            "INSERT INTO Pago (id_deuda, Tipo, Fecha_Pago) VALUES (@idDeuda, @Tipo, GETDATE())",
+                            conexion))
+                        {
+                            cmd.Parameters.AddWithValue("@idDeuda", idDeuda);
+                            cmd.Parameters.AddWithValue("@Tipo", tipoPago);
+                            cmd.ExecuteNonQuery();
+                        }
+                    }
+                }
+
+                MessageBox.Show("Pago registrado exitosamente.", "Éxito",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                EnviarCorreoFactura(idPersonaSeleccionada, tipoPago, idsDeudas);
+                GenerarComprobantePdf(idPersonaSeleccionada, tipoPago, idsDeudas);
+
+                txtInformacion.Clear();
+                txtBusqueda.Clear();
+                idPersonaSeleccionada = -1;
+                montoTotalPendiente = 0m;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error al registrar el pago: " + ex.Message, "Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private string ObtenerTextoFormaPago(int tipo)
+        {
+            return tipo == 1 ? "Efectivo" : "Transferencia";
+        }
+
+        private void EnviarCorreoFactura(int idPersona, int tipoPago, List<int> idsDeudas)
+        {
+            try
+            {
+                string destinatario = string.Empty;
+                string nombreCompleto = string.Empty;
+                StringBuilder detalle = new StringBuilder();
+                decimal totalGeneral = 0m;
+
+                using (ConeccionSQL conexionSQL = new ConeccionSQL())
+                using (SqlConnection conexion = conexionSQL.AbrirConexion())
+                {
+                    using (SqlCommand cmd = new SqlCommand(
+                        "SELECT Nombres, Apellidos, Correo_Electronico FROM Persona WHERE id = @id", conexion))
+                    {
+                        cmd.Parameters.AddWithValue("@id", idPersona);
+                        using (SqlDataReader reader = cmd.ExecuteReader())
+                        {
+                            if (reader.Read())
+                            {
+                                nombreCompleto = reader["Nombres"] + " " + reader["Apellidos"];
+                                destinatario = reader["Correo_Electronico"]?.ToString() ?? string.Empty;
+                            }
+                        }
+                    }
+
+                    foreach (int idDeuda in idsDeudas)
+                    {
+                        using (SqlCommand cmd = new SqlCommand(
+                            "SELECT D.id, D.Impuesto, D.Recargo, D.Total FROM Deuda D WHERE D.id = @id", conexion))
+                        {
+                            cmd.Parameters.AddWithValue("@id", idDeuda);
+                            using (SqlDataReader reader = cmd.ExecuteReader())
                             {
                                 if (reader.Read())
                                 {
-                                    string nombreCompleto = $"{reader["Nombres"]} {reader["Apellidos"]}";
-
-                                    string informacion = $"¡Estimado/a {nombreCompleto}!\n\n" +
-                                                         "Le informamos que su pago ha sido procesado con éxito.\nA continuación, encontrará los detalles:\n\n" +
-                                                         $"ID del Pago: {reader["id"]}\n" +
-                                                         $"ID de la Deuda: {reader["id_deuda"]}\n" +
-                                                         $"Nombre del Propietario: {nombreCompleto}\n" +
-                                                         $"DNI del Propietario: {reader["DNI"]}\n" +
-                                                         $"Placa del vehículo: {reader["Placa"]}\n" +
-                                                         $"Modelo del vehículo: {reader["Modelo"]}\n" +
-                                                         $"Tipo de Pago: {ObtenerTipoPagoTexto(Convert.ToInt32(reader["Tipo"]))}\n" + // Utiliza la función para obtener el texto del tipo de pago
-                                                         $"Fecha de Pago: {Convert.ToDateTime(reader["Fecha_Pago"]).ToString("dd/MM/yyyy HH:mm:ss")}\n\n" +
-                                                         "Gracias por utilizar nuestro servicio.\n" +
-                                                         "Atentamente,\n" +
-                                                         "COBROS S.A.";
-
-                                    return informacion;
+                                    decimal total = Convert.ToDecimal(reader["Total"]);
+                                    detalle.AppendLine("Deuda #" + reader["id"]);
+                                    detalle.AppendLine("  Impuesto: " + Convert.ToDecimal(reader["Impuesto"]).ToString("N2"));
+                                    detalle.AppendLine("  Recargo:  " + Convert.ToDecimal(reader["Recargo"]).ToString("N2"));
+                                    detalle.AppendLine("  Total:    " + total.ToString("N2"));
+                                    detalle.AppendLine();
+                                    totalGeneral += total;
                                 }
-
                             }
                         }
                     }
                 }
-            }
-            catch (SqlException ex)
-            {
-                MessageBox.Show($"Error de SQL al obtener información del pago: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error general al obtener información del pago: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
 
-            return string.Empty;
-        }
-
-
-        private string ObtenerTipoPagoTexto(int tipoPago)
-        {
-            switch (tipoPago)
-            {
-                case 1:
-                    return "Pago realizado en ventanilla";
-                case 2:
-                    return "Pago mediante depósito bancario (domiciliado)";
-                default:
-                    return "Tipo de pago no especificado";
-            }
-        }
-
-
-        private string ObtenerCorreoPropietario(int idDeuda)
-        {
-            try
-            {
-                using (ConeccionSQL conexionSQL = new ConeccionSQL())
+                if (string.IsNullOrWhiteSpace(destinatario))
                 {
-                    string correoPropietarioQuery = "SELECT Persona.Correo_Electronico " +
-                                                    "FROM Pago " +
-                                                    "JOIN Deuda ON Pago.id_deuda = Deuda.id " +
-                                                    "JOIN Vehiculo ON Deuda.id_vehiculo = Vehiculo.id " +
-                                                    "JOIN Persona ON Vehiculo.id_persona = Persona.id " +
-                                                    "WHERE Pago.id_deuda = @idDeuda";
-
-                    using (SqlConnection connection = conexionSQL.AbrirConexion())
-                    {
-                        using (SqlCommand correoPropietarioCommand = new SqlCommand(correoPropietarioQuery, connection))
-                        {
-                            correoPropietarioCommand.Parameters.AddWithValue("@idDeuda", idDeuda);
-                            object result = correoPropietarioCommand.ExecuteScalar();
-
-                            return result != null ? result.ToString() : null;
-                        }
-                    }
-                }
-            }
-            catch (SqlException ex)
-            {
-                MessageBox.Show($"Error de SQL al obtener correo del propietario: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error general al obtener correo del propietario: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-
-            return string.Empty;
-        }
-
-        private void ImprimirPago(int idDeuda)
-        {
-            try
-            {
-                // Obtener información del pago
-                string informacionPago = ObtenerInformacionPago(idDeuda);
-
-                if (string.IsNullOrEmpty(informacionPago))
-                {
-                    MessageBox.Show("No se pudo obtener la información del pago para imprimir.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show("No se encontró correo del propietario. No se enviará la factura.",
+                        "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
 
-                // Mostrar el cuadro de diálogo de impresión
-                PrintDialog printDialog = new PrintDialog();
-                printDialog.Document = new PrintDocument();
+                string remitente = SecretManager.ObtenerEmailRemitente();
+                string contrasenia = SecretManager.ObtenerPasswordEmail();
 
-                if (printDialog.ShowDialog() == DialogResult.OK)
+                StringBuilder cuerpo = new StringBuilder();
+                cuerpo.AppendLine("Estimado(a) " + nombreCompleto);
+                cuerpo.AppendLine();
+                cuerpo.AppendLine("Su pago ha sido registrado con éxito.");
+                cuerpo.AppendLine("Fecha de pago: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss"));
+                cuerpo.AppendLine("Forma de pago: " + ObtenerTextoFormaPago(tipoPago));
+                cuerpo.AppendLine();
+                cuerpo.AppendLine(detalle.ToString());
+                cuerpo.AppendLine("TOTAL PAGADO: " + totalGeneral.ToString("N2"));
+                cuerpo.AppendLine();
+                cuerpo.AppendLine("Gracias por utilizar nuestro servicio.");
+                cuerpo.AppendLine("Atentamente, COBROS S.A.");
+
+                using (SmtpClient smtp = new SmtpClient("smtp.gmail.com", 587))
                 {
-                    // Configurar el documento para la impresión
-                    printDialog.Document.PrintPage += (s, args) =>
+                    smtp.Credentials = new NetworkCredential(remitente, contrasenia);
+                    smtp.EnableSsl = true;
+                    smtp.DeliveryMethod = SmtpDeliveryMethod.Network;
+                    smtp.UseDefaultCredentials = false;
+
+                    using (MailMessage msg = new MailMessage())
                     {
-                        // Configurar la fuente y posición
-                        Font fuente = new Font("Arial", 15);//opcion 1
-                        PointF posicion = new PointF(10, 10);
-
-                        // Imprimir la información del pago
-                        args.Graphics.DrawString(informacionPago, fuente, Brushes.Black, posicion);
-
-                        // Crear el documento PDF
-                        CrearDocumentoPDF(informacionPago, printDialog.Document.PrinterSettings.PrinterName);
-                    };
-
-                    // Imprimir el documento
-                    printDialog.Document.Print();
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error al imprimir el pago: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
-
-        private void CrearDocumentoPDF(string informacionPago, string impresora)
-        {
-            try
-            {
-                // Crear el documento PDF
-                string rutaPDF = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "Pago.pdf");
-
-                using (PdfWriter writer = new PdfWriter(rutaPDF))
-                {
-                    using (PdfDocument pdf = new PdfDocument(writer))
-                    {
-                        Document document = new Document(pdf);
-                        document.Add(new Paragraph(informacionPago));
+                        msg.From = new MailAddress(remitente, "COBROS S.A.");
+                        msg.To.Add(destinatario);
+                        msg.Subject = "Factura de Pago";
+                        msg.Body = cuerpo.ToString();
+                        smtp.Send(msg);
                     }
                 }
 
+                MessageBox.Show("Factura enviada al correo del cliente.", "Éxito",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex)
             {
-
+                MessageBox.Show("No se pudo enviar el correo de la factura: " + ex.Message,
+                    "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
-        private string CrearDocumentoPDF(string informacionPago)
+        private void GenerarComprobantePdf(int idPersona, int tipoPago, List<int> idsDeudas)
         {
             try
             {
-                string rutaPDF = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "Pago.pdf");
+                string nombreCompleto = string.Empty;
+                string dni = string.Empty;
+                StringBuilder detalle = new StringBuilder();
+                decimal totalGeneral = 0m;
 
-                using (StreamWriter sw = new StreamWriter(rutaPDF))
-                {
-                    sw.WriteLine(informacionPago);
-                }
-
-                return rutaPDF;
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error al crear el documento PDF: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return string.Empty;
-            }
-        }
-
-        private bool ValidarCamposPago()
-        {
-            if (string.IsNullOrWhiteSpace(txtID_Deuda.Text) || cmbTipoDePago.SelectedItem == null)
-            {
-                MessageBox.Show("Por favor, complete todos los campos.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return false;
-            }
-
-            return true;
-        }
-
-        private void btnImprimirPago_Click(object sender, EventArgs e)
-        {
-            try
-            {
-                if (pagoRegistrado)
-                {
-                    // Obtener el ID de la última deuda
-                    int idDeuda = ObtenerUltimaDeuda();
-
-                    // Obtener información del pago para imprimir
-                    string informacionPago = ObtenerInformacionPago(idDeuda);
-
-                    // Mostrar el cuadro de diálogo de impresión
-                    PrintDialog printDialog = new PrintDialog();
-                    printDialog.Document = new PrintDocument();
-
-                    if (printDialog.ShowDialog() == DialogResult.OK)
-                    {
-                        // Configurar el documento para la impresión
-                        printDialog.Document.PrintPage += (s, args) =>
-                        {
-                            // Configurar la fuente y posición
-                            Font fuente = new Font("Arial", 12);// opcion 2
-                            PointF posicion = new PointF(10, 10);
-
-                            // Imprimir la información del pago
-                            args.Graphics.DrawString(informacionPago, fuente, Brushes.Black, posicion);
-                        };
-
-                        // Imprimir el documento
-                        printDialog.Document.Print();
-                    }
-                }
-                else
-                {
-                    MessageBox.Show("Primero registre un pago antes de intentar imprimir.", "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error al imprimir el pago: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
-
-
-        private int ObtenerUltimaDeuda()
-        {
-            try
-            {
                 using (ConeccionSQL conexionSQL = new ConeccionSQL())
+                using (SqlConnection conexion = conexionSQL.AbrirConexion())
                 {
-                    string ultimaDeudaQuery = "SELECT TOP 1 id FROM Deuda ORDER BY id DESC";
-
-                    using (SqlConnection connection = conexionSQL.AbrirConexion())
+                    using (SqlCommand cmd = new SqlCommand(
+                        "SELECT Nombres, Apellidos, DNI FROM Persona WHERE id = @id", conexion))
                     {
-                        using (SqlCommand ultimaDeudaCommand = new SqlCommand(ultimaDeudaQuery, connection))
+                        cmd.Parameters.AddWithValue("@id", idPersona);
+                        using (SqlDataReader reader = cmd.ExecuteReader())
                         {
-                            object result = ultimaDeudaCommand.ExecuteScalar();
+                            if (reader.Read())
+                            {
+                                nombreCompleto = reader["Nombres"] + " " + reader["Apellidos"];
+                                dni = reader["DNI"].ToString();
+                            }
+                        }
+                    }
 
-                            return result != null ? Convert.ToInt32(result) : -1;
+                    foreach (int idDeuda in idsDeudas)
+                    {
+                        using (SqlCommand cmd = new SqlCommand(
+                            "SELECT D.id, D.Impuesto, D.Recargo, D.Total FROM Deuda D WHERE D.id = @id", conexion))
+                        {
+                            cmd.Parameters.AddWithValue("@id", idDeuda);
+                            using (SqlDataReader reader = cmd.ExecuteReader())
+                            {
+                                if (reader.Read())
+                                {
+                                    decimal total = Convert.ToDecimal(reader["Total"]);
+                                    detalle.AppendLine("Deuda #" + reader["id"] +
+                                        " | Impuesto: " + Convert.ToDecimal(reader["Impuesto"]).ToString("N2") +
+                                        " | Recargo: " + Convert.ToDecimal(reader["Recargo"]).ToString("N2") +
+                                        " | Total: " + total.ToString("N2"));
+                                    totalGeneral += total;
+                                }
+                            }
                         }
                     }
                 }
-            }
-            catch (SqlException ex)
-            {
-                MessageBox.Show($"Error de SQL al obtener la última deuda: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+
+                string rutaPdf = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
+                    "ComprobantePago_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".pdf");
+
+                using (PdfWriter writer = new PdfWriter(rutaPdf))
+                using (PdfDocument pdf = new PdfDocument(writer))
+                using (Document doc = new Document(pdf))
+                {
+                    doc.Add(new Paragraph("COBROS S.A.").SetBold().SetFontSize(18));
+                    doc.Add(new Paragraph("Comprobante de Pago").SetFontSize(14));
+                    doc.Add(new Paragraph(" "));
+                    doc.Add(new Paragraph("Fecha: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss")));
+                    doc.Add(new Paragraph("Cliente: " + nombreCompleto));
+                    doc.Add(new Paragraph("DNI: " + dni));
+                    doc.Add(new Paragraph("Forma de pago: " + ObtenerTextoFormaPago(tipoPago)));
+                    doc.Add(new Paragraph(" "));
+                    doc.Add(new Paragraph(detalle.ToString()));
+                    doc.Add(new Paragraph("TOTAL PAGADO: " + totalGeneral.ToString("N2")).SetBold());
+                }
+
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = rutaPdf,
+                    UseShellExecute = true
+                });
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error general al obtener la última deuda: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-
-            return -1;
-        }
-
-
-        private void btnAbrirPDF_Click(object sender, EventArgs e)
-        {
-            try
-            {
-                // Obtener el ID de la última deuda ingresada
-                int idUltimaDeuda = ObtenerUltimaDeuda();
-
-                if (idUltimaDeuda != -1)
-                {
-                    // Obtener la ruta del PDF de la última deuda
-                    string rutaPDF = ObtenerRutaPDF(idUltimaDeuda);
-
-                    if (!string.IsNullOrEmpty(rutaPDF) && File.Exists(rutaPDF))
-                    {
-                        // Abrir el PDF
-                        Process.Start(rutaPDF);
-                    }
-                    else
-                    {
-                        MessageBox.Show("No se encontró el archivo PDF de la última deuda.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    }
-                }
-                else
-                {
-                    MessageBox.Show("No se encontraron deudas para abrir.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error al abrir el PDF de la deuda: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
-
-        private string ObtenerRutaPDF(int idDeuda)
-        {
-            try
-            {
-                // Obtener información del pago
-                string informacionPago = ObtenerInformacionPago(idDeuda);
-
-                if (string.IsNullOrEmpty(informacionPago))
-                {
-                    MessageBox.Show("No se pudo obtener la información del pago para abrir el PDF.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    return string.Empty;
-                }
-
-                // Crear el documento PDF
-                string rutaPDF = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), $"Pago_{idDeuda}.pdf");
-
-                using (StreamWriter sw = new StreamWriter(rutaPDF))
-                {
-                    sw.WriteLine(informacionPago);
-                }
-
-                return rutaPDF;
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error al obtener la ruta del PDF: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return string.Empty;
+                MessageBox.Show("No se pudo generar el comprobante en PDF: " + ex.Message,
+                    "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
     }
 }
-
