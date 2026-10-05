@@ -65,58 +65,76 @@ namespace RecaudaciónImpuestosVehiculos.Controlador
                         return false;
                     }
 
+                    documento.DefaultPageSettings.Landscape = true;
+
                     int indiceFila = 0;
                     int totalColumnas = encabezados.Count;
 
-                    documento.PrintPage += (remitente, argumentos) =>
+                    using (Font fuenteTitulo = new Font("Arial", 14, FontStyle.Bold))
+                    using (Font fuenteEncabezado = new Font("Arial", 10, FontStyle.Bold))
+                    using (Font fuenteCelda = new Font("Arial", 9))
                     {
-                        float margenIzquierdo = argumentos.MarginBounds.Left;
-                        float margenSuperior = argumentos.MarginBounds.Top;
-                        float anchoDisponible = argumentos.MarginBounds.Width;
-                        float altoDisponible = argumentos.MarginBounds.Height;
-                        float limiteInferior = margenSuperior + altoDisponible;
+                        float[] anchosColumnas = null;
 
-                        using (Font fuenteTitulo = new Font("Arial", 14, FontStyle.Bold))
-                        using (Font fuenteEncabezado = new Font("Arial", 10, FontStyle.Bold))
-                        using (Font fuenteCelda = new Font("Arial", 9))
+                        documento.PrintPage += (remitente, argumentos) =>
                         {
+                            float margenIzquierdo = argumentos.MarginBounds.Left;
+                            float margenSuperior = argumentos.MarginBounds.Top;
+                            float anchoDisponible = argumentos.MarginBounds.Width;
+                            float altoDisponible = argumentos.MarginBounds.Height;
+                            float limiteInferior = margenSuperior + altoDisponible;
+
+                            if (anchosColumnas == null)
+                            {
+                                anchosColumnas = CalcularAnchosColumnas(encabezados, filas, fuenteEncabezado, fuenteCelda, anchoDisponible);
+                            }
+
                             float posicionY = margenSuperior;
-                            float anchoColumna = anchoDisponible / totalColumnas;
 
                             if (indiceFila == 0)
                             {
                                 argumentos.Graphics.DrawString(titulo, fuenteTitulo, Brushes.Black, margenIzquierdo, posicionY);
                                 posicionY += fuenteTitulo.GetHeight(argumentos.Graphics) + 10;
 
-                                float altoEncabezado = fuenteEncabezado.GetHeight(argumentos.Graphics) + 6;
+                                float altoEncabezado = fuenteEncabezado.GetHeight(argumentos.Graphics) + 8;
+                                float posicionX = margenIzquierdo;
                                 for (int i = 0; i < totalColumnas; i++)
                                 {
-                                    RectangleF celdaEncabezado = new RectangleF(margenIzquierdo + (i * anchoColumna), posicionY, anchoColumna, altoEncabezado);
+                                    RectangleF celdaEncabezado = new RectangleF(posicionX, posicionY, anchosColumnas[i], altoEncabezado);
                                     argumentos.Graphics.FillRectangle(Brushes.LightGray, celdaEncabezado);
                                     argumentos.Graphics.DrawRectangle(Pens.Black, celdaEncabezado.X, celdaEncabezado.Y, celdaEncabezado.Width, celdaEncabezado.Height);
-                                    argumentos.Graphics.DrawString(encabezados[i], fuenteEncabezado, Brushes.Black, celdaEncabezado);
+
+                                    RectangleF areaTextoEncabezado = new RectangleF(celdaEncabezado.X + 3, celdaEncabezado.Y + 3, celdaEncabezado.Width - 6, celdaEncabezado.Height - 6);
+                                    argumentos.Graphics.DrawString(encabezados[i], fuenteEncabezado, Brushes.Black, areaTextoEncabezado);
+
+                                    posicionX += anchosColumnas[i];
                                 }
 
                                 posicionY += altoEncabezado;
                             }
 
-                            float altoFila = fuenteCelda.GetHeight(argumentos.Graphics) + 6;
-
                             while (indiceFila < filas.Count)
                             {
+                                string[] fila = filas[indiceFila];
+                                float altoFila = CalcularAltoFila(fila, anchosColumnas, fuenteCelda, argumentos.Graphics);
+
                                 if (posicionY + altoFila > limiteInferior)
                                 {
                                     argumentos.HasMorePages = true;
                                     return;
                                 }
 
-                                string[] fila = filas[indiceFila];
+                                float posicionX = margenIzquierdo;
                                 for (int i = 0; i < totalColumnas; i++)
                                 {
                                     string texto = (i < fila.Length && fila[i] != null) ? fila[i] : string.Empty;
-                                    RectangleF celda = new RectangleF(margenIzquierdo + (i * anchoColumna), posicionY, anchoColumna, altoFila);
+                                    RectangleF celda = new RectangleF(posicionX, posicionY, anchosColumnas[i], altoFila);
                                     argumentos.Graphics.DrawRectangle(Pens.Black, celda.X, celda.Y, celda.Width, celda.Height);
-                                    argumentos.Graphics.DrawString(texto, fuenteCelda, Brushes.Black, celda);
+
+                                    RectangleF areaTexto = new RectangleF(celda.X + 3, celda.Y + 3, celda.Width - 6, celda.Height - 6);
+                                    argumentos.Graphics.DrawString(texto, fuenteCelda, Brushes.Black, areaTexto);
+
+                                    posicionX += anchosColumnas[i];
                                 }
 
                                 posicionY += altoFila;
@@ -124,11 +142,11 @@ namespace RecaudaciónImpuestosVehiculos.Controlador
                             }
 
                             argumentos.HasMorePages = false;
-                        }
-                    };
+                        };
 
-                    documento.Print();
-                    return true;
+                        documento.Print();
+                        return true;
+                    }
                 }
             }
             catch
@@ -147,6 +165,77 @@ namespace RecaudaciónImpuestosVehiculos.Controlador
                 }
             }
             return false;
+        }
+
+        private static float[] CalcularAnchosColumnas(IList<string> encabezados, IList<string[]> filas, Font fuenteEncabezado, Font fuenteCelda, float anchoDisponible)
+        {
+            int totalColumnas = encabezados.Count;
+            float[] anchosNaturales = new float[totalColumnas];
+            const float anchoMinimo = 45f;
+
+            using (Bitmap mapaBits = new Bitmap(1, 1))
+            using (Graphics grafico = Graphics.FromImage(mapaBits))
+            {
+                for (int i = 0; i < totalColumnas; i++)
+                {
+                    float anchoMaximo = grafico.MeasureString(encabezados[i] ?? string.Empty, fuenteEncabezado).Width;
+
+                    foreach (string[] fila in filas)
+                    {
+                        string texto = (i < fila.Length && fila[i] != null) ? fila[i] : string.Empty;
+                        float ancho = grafico.MeasureString(texto, fuenteCelda).Width;
+                        if (ancho > anchoMaximo)
+                        {
+                            anchoMaximo = ancho;
+                        }
+                    }
+
+                    float anchoMaximoPermitido = anchoDisponible * 0.4f;
+                    if (anchoMaximo + 8f > anchoMaximoPermitido)
+                    {
+                        anchoMaximo = anchoMaximoPermitido - 8f;
+                    }
+
+                    anchosNaturales[i] = Math.Max(anchoMaximo + 8f, anchoMinimo);
+                }
+            }
+
+            float sumaAnchos = 0f;
+            for (int i = 0; i < totalColumnas; i++)
+            {
+                sumaAnchos += anchosNaturales[i];
+            }
+
+            float[] anchosFinales = new float[totalColumnas];
+            if (sumaAnchos > 0f)
+            {
+                float factor = anchoDisponible / sumaAnchos;
+                for (int i = 0; i < totalColumnas; i++)
+                {
+                    anchosFinales[i] = anchosNaturales[i] * factor;
+                }
+            }
+
+            return anchosFinales;
+        }
+
+        private static float CalcularAltoFila(string[] fila, float[] anchosColumnas, Font fuenteCelda, Graphics grafico)
+        {
+            float altoMaximo = 0f;
+
+            for (int i = 0; i < anchosColumnas.Length; i++)
+            {
+                string texto = (i < fila.Length && fila[i] != null) ? fila[i] : string.Empty;
+                float anchoDisponibleCelda = Math.Max(anchosColumnas[i] - 6f, 10f);
+                SizeF tamano = grafico.MeasureString(texto, fuenteCelda, new SizeF(anchoDisponibleCelda, 10000f));
+
+                if (tamano.Height > altoMaximo)
+                {
+                    altoMaximo = tamano.Height;
+                }
+            }
+
+            return altoMaximo + 8f;
         }
 
         private static bool ConfigurarImpresora(PrintDocument documento, string rutaDestino)
